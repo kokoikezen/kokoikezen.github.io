@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>wave</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7fa;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        .wrapper {
+            display: flex;
+            width: 130vw;
+            transition: transform 0.5s cubic-bezier(0.25, 1, 0.5, 1);
+            will-change: transform;
+        }
+
+        .wrapper.active {
+            transform: translateX(-30vw); 
+        }
+
+        .main-content {
+            width: 100vw;
+            flex-shrink: 0;
+            padding: 20px;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 850px;
+            width: 100%;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        h1 { color: #2c3e50; text-align: center; margin-top: 0; font-size: 1.8rem; }
+        
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .btn {
+            padding: 10px 25px;
+            font-size: 15px;
+            font-weight: bold;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            background-color: #e0e0e0;
+            color: #555;
+            transition: all 0.3s ease;
+        }
+        .btn.active {
+            background-color: #3498db;
+            color: white;
+            box-shadow: 0 4px 10px rgba(52, 152, 219, 0.4);
+        }
+
+        .equation-box {
+            background: #eef2f7;
+            padding: 15px 20px;
+            border-left: 5px solid #3498db;
+            border-radius: 4px;
+            margin-bottom: 20px;
+            font-size: 1.15em;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .equation-box:hover { background: #e1e8f2; }
+        .equation-box::after {
+            content: " 🔍 (클릭하여 미분 유도과정 상세 보기)";
+            font-size: 0.8em;
+            color: #7f8c8d;
+        }
+
+        canvas {
+            width: 100%;
+            background: #1e272e;
+            border-radius: 8px;
+            display: block;
+            margin-bottom: 20px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .control-group { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 8px; font-size: 13px; color: #4b5563; }
+        input[type="range"] { width: 100%; cursor: pointer; }
+        
+        .info-box {
+            background: #f9fafb;
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 0.95em;
+            line-height: 1.6;
+        }
+
+        .sidebar {
+            width: 30vw;
+            flex-shrink: 0;
+            height: 100vh;
+            background: #1e272e;
+            color: #f5f6fa;
+            padding: 30px 20px;
+            box-sizing: border-box;
+            box-shadow: -5px 0 15px rgba(0,0,0,0.3);
+            overflow-y: auto; 
+            scroll-behavior: smooth;
+        }
+        
+        .sidebar::-webkit-scrollbar {
+            width: 8px;
+        }
+        .sidebar::-webkit-scrollbar-thumb {
+            background: #4b5563;
+            border-radius: 4px;
+        }
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: #3498db;
+        }
+
+        .sidebar h2 { color: #3498db; margin-top: 0; border-bottom: 2px solid #3498db; padding-bottom: 10px; font-size: 1.4rem; }
+        .sidebar h3 { color: #2ecc71; margin-top: 30px; border-left: 4px solid #2ecc71; padding-left: 8px; font-size: 1.1rem; }
+        .sidebar p, .sidebar li { line-height: 1.7; font-size: 0.92rem; color: #dcdde1; }
+        .sidebar ul { padding-left: 20px; }
+        .sidebar code { background: #2f3640; padding: 3px 6px; border-radius: 4px; font-family: monospace; color: #fbc531; font-size: 0.95em; }
+        .math-block { background: #2f3640; padding: 12px; border-radius: 6px; text-align: center; margin: 10px 0; font-family: monospace; color: #9c88ff; font-weight: bold; }
+        
+        .close-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            float: right;
+        }
+        .close-btn:hover { background: #c0392b; }
+
+        .link-box {
+            background: #2f3640;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(52, 152, 219, 0.3);
+        }
+        .link-title {
+            font-size: 0.85rem;
+            color: #9ca3af;
+            margin-bottom: 8px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .link-item {
+            display: block;
+            color: #22d3ee;
+            text-decoration: none;
+            font-size: 0.88rem;
+            margin: 6px 0;
+            transition: color 0.2s;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .link-item:hover {
+            color: #3498db;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper" id="wrapper">
+    <div class="main-content">
+        <div class="container">
+            <h1>파동 방정식 차원별 시각화</h1>
+            
+            <div class="btn-group">
+                <button class="btn active" onclick="setDimension(1)">1D 파동</button>
+                <button class="btn" onclick="setDimension(2)">2D 파동</button>
+                <button class="btn" onclick="setDimension(3)">3D 파동</button>
+            </div>
+
+            <div class="equation-box" id="equationBox" onclick="toggleSidebar(true)">
+                1차원 파동 함수: y(x, t) = A · sin(kx - ωt)
+            </div>
+
+            <canvas id="waveCanvas" width="800" height="400"></canvas>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label for="amplitude">진폭 (A): <span id="ampVal">50</span></label>
+                    <input type="range" id="amplitude" min="10" max="120" value="50">
+                </div>
+                <div class="control-group">
+                    <label for="wavelength">파장 (λ): <span id="waveVal">160</span></label>
+                    <input type="range" id="wavelength" min="60" max="300" value="160">
+                </div>
+                <div class="control-group">
+                    <label for="speed">전파 속도 (v = f·λ): <span id="speedVal">4</span></label>
+                    <input type="range" id="speed" min="0" max="12" step="0.5" value="4">
+                </div>
+            </div>
+
+            <div class="info-box" id="infoBox">
+                <strong>1차원 파동 (줄의 진동):</strong> 공간 좌표 x 하나와 시간 t에 따라 변위가 결정됩니다.
+            </div>
+        </div>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+        <button class="close-btn" onclick="toggleSidebar(false)">X</button>
+        <h2 id="sideTitle">1차원 파동과 편미분 해설</h2>
+        
+        <div class="link-box">
+            <div class="link-title"><i class="fa-solid to fa-square-rss"></i> 참고 문서 링크</div>
+            <a href="https://namu.wiki/w/%ED%8C%8C%EB%8F%99%EB%B0%A9%EC%A0%95%EC%8B%9D" target="_blank" class="link-item">
+                <i class="fa-solid fa-link"></i> 나무위키: 파동방정식
+            </a>
+            <a href="https://www.physicsclassroom.com/Class/waves" target="_blank" class="link-item">
+                <i class="fa-solid fa-link"></i> The Physics Classroom: Waves
+            </a>
+        </div>
+
+        <div id="sideContent"></div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('waveCanvas');
+    const ctx = canvas.getContext('2d');
+    
+    const wrapper = document.getElementById('wrapper');
+    const sidebar = document.getElementById('sidebar');
+    const infoBox = document.getElementById('infoBox');
+    const equationBox = document.getElementById('equationBox');
+
+    const sideTitle = document.getElementById('sideTitle');
+    const sideContent = document.getElementById('sideContent');
+
+    const ampInput = document.getElementById('amplitude');
+    const waveInput = document.getElementById('wavelength');
+    const speedInput = document.getElementById('speed');
+
+    const ampVal = document.getElementById('ampVal');
+    const waveVal = document.getElementById('waveVal');
+    const speedVal = document.getElementById('speedVal');
+
+    let currentDim = 1;
+    let time = 0;
+
+    function toggleSidebar(open) {
+        if (open) {
+            wrapper.classList.add('active');
+            sidebar.scrollTop = 0;
+        } else {
+            wrapper.classList.remove('active');
+        }
+    }
+
+    function setDimension(dim) {
+        currentDim = dim;
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach((btn, index) => {
+            if (index === dim - 1) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+        updateLabelsAndEquations();
+    }
+
+    function updateLabelsAndEquations() {
+        if (currentDim === 1) {
+            equationBox.innerHTML = "<strong>1차원 파동 함수:</strong> y(x, t) = A · sin(kx - ωt)";
+            infoBox.innerHTML = `<strong>1차원 파동 (줄의 진동):</strong> 공간 좌표 x 하나와 시간 t에 따라 변위가 결정됩니다.`;
+            
+            sideTitle.innerText = "1차원 파동과 편미분 방정식";
+            sideContent.innerHTML = `
+                <h3>1. 파동 함수의 실제 편미분 계산</h3>
+                <p>변수가 2개인 파동 함수 <code>y = A sin(kx - ωt)</code>를 고등학교 미적분의 합성함수 미분법을 이용해 각각 두 번씩 편미분 기호(<code>∂</code>)로 직접 계산해 보겠습니다.</p>
+                
+                <p><strong>[시간 t로 두 번 편미분]</strong> (공간 x는 상수로 취급)</p>
+                <p>1차 미분: <code>∂y / ∂t = -Aω cos(kx - ωt)</code></p>
+                <div class="math-block">2차 미분: ∂²y / ∂t² = -Aω² sin(kx - ωt)</div>
+
+                <p><strong>[공간 x로 두 번 편미분]</strong> (시간 t는 상수로 취급)</p>
+                <p>1차 미분: <code>∂y / ∂x = Ak cos(kx - ωt)</code></p>
+                <div class="math-block">2차 미분: ∂²y / ∂x² = -Ak² sin(kx - ωt)</div>
+
+                <p>여기서 공통 식인 <code>-A sin(kx - ωt)</code>를 소거하여 두 2차 미분 공식을 하나로 엮으면 아래와 같은 수식이 유도됩니다.</p>
+                <div class="math-block">(∂²y / ∂t²) = (ω² / k²) · (∂²y / ∂x²)</div>
+                <p>물리학에서 각진동수와 파수의 비율(<code>ω/k</code>)은 파동의 속도 <code>v</code>이므로, 최종적으로 <strong>1차원 파동방정식 공식</strong>이 완성됩니다.</p>
+                <div class="math-block">∂²y / ∂t² = v² · (∂²y / ∂x²)</div>
+
+                <h3>2. 왜 하필 '두 번씩' 편미분하는가? (물리적 의미)</h3>
+                <p>방금 유도한 공식의 양변이 가지는 물리학적 본질은 뉴턴의 운동 방정식(<code>F = ma</code>)입니다.</p>
+                <ul>
+                    <li><strong>좌변 (∂²y / ∂t²) : 가속도와 운동</strong><br>
+                    시간으로 두 번 미분한 값은 특정 위치에 고정된 매질 조각의 위아래 <strong>가속도(a)</strong>를 뜻합니다. 가속도가 존재한다는 것은 매질이 현재 위아래로 '움직이려는 실제 힘(F)'을 받고 있다는 의미입니다.</li>
+                    <li><strong>우변 (∂²y / ∂x²) : 복원력과 곡률</strong><br>
+                    공간으로 두 번 미분한 값은 팽팽한 파동 선이 <strong>얼마나 가파르게 꺾여 휘어져 있는가(곡률)</strong>를 뜻합니다. 줄이 평평하면 힘을 안 받지만, 급격히 꺾여 있을수록 원래 자리로 돌아가려는 탄성 '복원력(힘)'이 강력하게 작용합니다.</li>
+                </ul>
+                <p>결론적으로 <strong>[시간 두 번 편미분 = 매질이 움직이려는 힘]</strong>이고 <strong>[공간 두 번 편미분 = 모양이 꺾여서 생기는 복원력]</strong>이므로, 이 두 힘이 서로 인과관계로 연결되어 파동이 전파됨을 증명하기 위해 각각 두 번씩 미분하는 것입니다.</p>
+            `;
+        } else if (currentDim === 2) {
+            equationBox.innerHTML = "<strong>2차원 파동 함수:</strong> z(r, t) = (A / √r) · sin(kr - ωt)";
+            infoBox.innerHTML = `<strong>2차원 파동 (수면파):</strong> 평면 위에서 동심원을 그리며 퍼져나가는 잔물결입니다.`;
+            
+            sideTitle.innerText = "2차원 평면 파동 방정식";
+            sideContent.innerHTML = `
+                <h3>1. 2차원 라플라시안(∇²) 편미분 공식</h3>
+                <p>2차원 평면으로 파동이 퍼질 때는 가로(x)와 세로(y) 공간 축 모두의 휘어짐을 연산해야 합니다. 수학자들은 각 공간 축으로 두 번 편미분한 값을 모두 더한 연산자를 사용하며, 이를 <strong>라플라시안(∇²)</strong>이라고 명명합니다.</p>
+                <div class="math-block">∇²z = (∂²z / ∂x²) + (∂²z / ∂y²)</div>
+                <p>이를 대입한 2차원 파동방정식 역시 시간 2차 편미분과 공간 라플라시안이 속도의 제곱으로 대칭을 이룹니다.</p>
+                <div class="math-block">∂²z / ∂t² = v² · ∇²z</div>
+
+                <h3>2. 기하학적 진폭 감쇄 현상</h3>
+                <p>물리학에서 파동의 에너지는 <strong>진폭의 제곱(A²)</strong>에 비례합니다. 수면파가 동심원을 그리며 퍼져나갈 때, 에너지가 도달하는 원의 둘레(<code>2πr</code>)는 중심 거리 r에 비례하여 넓어집니다.</p>
+                <p>따라서 단위 길이당 분산되는 에너지 밀도는 거리에 반비례(<code>1/r</code>)하게 되고, 파동의 실제 관측 진폭은 이 에너지 밀도에 루트를 씌운 <strong>1/√r</strong>에 비례하여 멀어질수록 잔잔하게 줄어들게 됩니다.</p>
+            `;
+        } else if (currentDim === 3) {
+            equationBox.innerHTML = "<strong>3차원 구면파 함수:</strong> p(r, t) = (A / r) · sin(kr - ωt)";
+            infoBox.innerHTML = `<strong>3차원 구면파 (소리/빛):</strong> 입체 공간에서 구형으로 퍼져나가는 파동입니다.`;
+            
+            sideTitle.innerText = "3차원 구면파와 역제곱 법칙";
+            sideContent.innerHTML = `
+                <h3>1. 3차원 입체 공간 편미분 공식</h3>
+                <p>빛과 소리처럼 입체 공간 전 방향으로 구형으로 뻗어 나가는 파동은 <code>x</code>, <code>y</code>, <code>z</code> 세 개의 모든 축에 대한 2차 편미분을 합산합니다.</p>
+                <div class="math-block">∇²p = (∂²p / ∂x²) + (∂²p / ∂y²) + (∂²p / ∂z²)</div>
+                <p>공간 곡률의 총합인 3차원 라플라시안을 연립하면 전자기학 및 음향학의 기본 베이스가 되는 구면 파동방정식이 완성됩니다.</p>
+                <div class="math-block">∂²p / ∂t² = v² · ∇²p</div>
+
+                <h3>2. 역제곱 법칙(Inverse-square law)의 이유</h3>
+                <p>3차원 구의 표면적 공식은 <code>4πr²</code>입니다. 구형태로 에너지가 팽창하면서 퍼져나갈 때, 중심 거리 r이 멀어질수록 에너지가 나누어 분산되는 면적은 <strong>거리의 제곱(r²)</strong>에 비례하여 광활해집니다.</p>
+                <p>단위 면적당 에너지가 <code>1/r²</code>으로 줄어들기 때문에, 진폭은 이에 루트를 씌운 값인 거리에 그냥 순수 반비례하는 <strong>1/r</strong> 공식으로 급격히 감소합니다. 이것이 멀어질수록 랜턴의 빛이 급격히 흐려지고 확성기 소리가 작아지는 기하학적 미분 구조의 이유입니다.</p>
+            `;
+        }
+    }
+
+    updateLabelsAndEquations();
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+
+        const A = parseFloat(ampInput.value);       
+        const L = parseFloat(waveInput.value);      
+        const v = parseFloat(speedInput.value); 
+        
+        ampVal.innerText = A;
+        waveVal.innerText = L;
+        speedVal.innerText = v;
+
+        const f = v / L; 
+        const k = (2 * Math.PI) / L;   
+        const omega = 2 * Math.PI * f; 
+
+        if (currentDim === 1) {
+            ctx.beginPath();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#3498db';
+            for (let x = 0; x < canvas.width; x++) {
+                const y = cy - A * Math.sin((k * x) - (omega * time));
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.moveTo(0, cy); ctx.lineTo(canvas.width, cy);
+            ctx.stroke();
+
+        } else if (currentDim === 2) {
+            const step = 5; 
+            for (let x = 0; x < canvas.width; x += step) {
+                for (let y = 0; y < canvas.height; y += step) {
+                    const dx = x - cx;
+                    const dy = y - cy;
+                    const r = Math.sqrt(dx * dx + dy * dy);
+                    if (r === 0) continue;
+                    const attenuation = 1 / Math.sqrt(r * 0.04 + 1);
+                    const waveValue = Math.sin((k * r) - (omega * time)) * attenuation;
+                    const alpha = Math.abs(waveValue);
+                    if (waveValue > 0) {
+                        ctx.fillStyle = `rgba(52, 152, 219, ${alpha})`;
+                    } else {
+                        ctx.fillStyle = `rgba(44, 62, 80, ${alpha * 0.5})`;
+                    }
+                    ctx.fillRect(x, y, step, step);
+                }
+            }
+
+        } else if (currentDim === 3) {
+            const step = 6;
+            for (let x = 0; x < canvas.width; x += step) {
+                for (let y = 0; y < canvas.height; y += step) {
+                    const dx = x - cx;
+                    const dy = y - cy;
+                    const r = Math.sqrt(dx * dx + dy * dy);
+                    if (r === 0) continue;
+                    const attenuation = 1 / (r * 0.015 + 1);
+                    const waveValue = Math.sin((k * r) - (omega * time)) * attenuation;
+                    if (waveValue > 0) {
+                        ctx.fillStyle = `rgba(46, 204, 113, ${attenuation * waveValue * 1.2})`;
+                        ctx.fillRect(x, y - (waveValue * A * 0.6), step, step); 
+                    }
+                }
+            }
+        }
+        time += 1;
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+
+</body>
+</html>
