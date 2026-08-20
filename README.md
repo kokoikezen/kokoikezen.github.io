@@ -1,1 +1,2 @@
-# kokoikezen.github.io
+# Welcome to kokoikezen.github
+Thanks for Baekjoon
